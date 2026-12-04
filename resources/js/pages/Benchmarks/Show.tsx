@@ -1,11 +1,13 @@
 import { usePoll } from '@inertiajs/react';
 import { useEffect } from 'react';
 
+import RunCharts from '@/components/RunCharts';
 import BenchLayout from '@/layouts/BenchLayout';
-import type { BenchmarkRun, RunStatus } from '@/types/benchmark';
+import type { BenchmarkPoint, BenchmarkRun, RunStatus } from '@/types/benchmark';
 
 interface Props {
     run: BenchmarkRun;
+    points: BenchmarkPoint[];
 }
 
 const statusStyles: Record<RunStatus, string> = {
@@ -15,9 +17,9 @@ const statusStyles: Record<RunStatus, string> = {
     failed: 'bg-red-100 text-red-800',
 };
 
-export default function Show({ run }: Props) {
+export default function Show({ run, points }: Props) {
     const active = run.status === 'queued' || run.status === 'running';
-    const { start, stop } = usePoll(1000, { only: ['run'] }, { autoStart: false });
+    const { start, stop } = usePoll(1000, { only: ['run', 'points'] }, { autoStart: false });
 
     useEffect(() => {
         if (!active) {
@@ -65,6 +67,8 @@ export default function Show({ run }: Props) {
                     <Stat label="p99" value={`${formatNumber(run.p99_ms, 2)} ms`} />
                 </dl>
             )}
+
+            {points.length > 0 && <RunCharts points={points} />}
         </BenchLayout>
     );
 }

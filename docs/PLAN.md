@@ -87,8 +87,10 @@ Batas awal (sesuaikan setelah uji coba):
 - [x] **Fase 1, satu alur utuh.** `/bench/json`, form sederhana, job menjalankan k6, simpan ringkasan.
   - Selesai jika: klik Run menghasilkan angka di halaman.
   - Ringkasan dibaca dari `handleSummary` di `k6/bench.js` (satu baris JSON di stdout), bukan `--summary-export`, supaya job bisa dites dengan `processtest`.
-- [ ] **Fase 2, grafik.** Parse output JSON k6, agregasi per detik, tampilkan setelah selesai.
-  - Selesai jika: total request pada grafik cocok dengan ringkasan k6.
+- [x] **Fase 2, grafik.** Parse output JSON k6, agregasi per detik, tampilkan setelah selesai.
+  - Selesai jika: total request pada grafik cocok dengan ringkasan k6. (Run #4: 299 = 299.)
+  - Tanpa file: k6 menulis `--out json=-` ke stdout, job mengalirkannya ke `benchmark.Recorder` lewat `process.Stdout(...).Quietly()`, jadi sampel mentah tidak pernah ditampung. Metrik yang tidak dipakai dilewati tanpa di-decode.
+  - `vus` adalah gauge k6 (VU yang sedang sibuk saat diambil), jadi pada endpoint cepat nilainya hampir selalu 0.
 - [ ] **Fase 3, live.** Baca output selagi k6 berjalan (`process.Start` + `Chunks`), tampilkan dengan `usePoll`.
   - Selesai jika: grafik bergerak tanpa refresh.
   - 3b (opsional): ganti polling dengan Reverb.
@@ -110,5 +112,5 @@ Batas awal (sesuaikan setelah uji coba):
 | Job atau k6 terhenti di 60 detik | `JobOptions.Timeout` 7 menit, `process.Timeout` 6 menit (tanpa `IdleTimeout`: k6 `--quiet` diam selama run); retry sudah mati secara bawaan (`Tries: 1`) |
 | Worker mati di tengah run | worker lain mengambil ulang job sekitar 1 menit kemudian dan menghitungnya sebagai satu percobaan; dengan `Tries: 1` job gagal permanen dan `Failed` menandai run `failed` |
 | Worker memakai build lama (Windows: air me-restart lewat TASKKILL dan bisa meninggalkan `main.exe` lama) | job yang tipenya tidak dikenal gagal tanpa memanggil `Failed`, run tertinggal `queued` dan memblokir run baru. Restart `npm run dev` setelah menambah job; tandai run itu `failed` secara manual |
-| File output k6 sangat besar | batas rate 2000/detik, hanya metrik yang dipakai, baca per baris, hapus setelah diagregasi |
+| File output k6 sangat besar | tidak ada file: output dialirkan dan diagregasi per baris; `systemTags: ['status']` memperpendek tiap baris. Biaya yang tersisa adalah CPU k6 untuk ~14 baris per request, jadi batas 2000/detik tetap berlaku |
 | k6 dan target berebut CPU | pisahkan limit resource (Fase 5) |

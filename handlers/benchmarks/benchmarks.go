@@ -70,5 +70,13 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	return inertia.Render("Benchmarks/Show", inertia.Props{"run": run})
+	points, err := model.Query[models.BenchmarkPoint]().
+		WhereEq("run_id", run.ID).
+		OrderBy("second").
+		Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+
+	return inertia.Render("Benchmarks/Show", inertia.Props{"run": run, "points": points})
 }

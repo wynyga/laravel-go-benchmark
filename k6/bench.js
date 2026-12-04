@@ -7,6 +7,8 @@ const cfg = JSON.parse(open(__ENV.CONFIG));
 
 export const options = {
     discardResponseBodies: true,
+    // The worker streams every sample with --out json=-; fewer tags keep each line short.
+    systemTags: ['status'],
     summaryTrendStats: ['avg', 'p(50)', 'p(95)', 'p(99)'],
     scenarios: {
         bench: {

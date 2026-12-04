@@ -14,6 +14,17 @@ export interface Scenario {
     request: { method: string; path: string };
 }
 
+export interface BenchmarkPoint {
+    second: number;
+    rps: number;
+    p50_ms: number;
+    p95_ms: number;
+    p99_ms: number;
+    error_rate: number;
+    dropped: number;
+    vus: number;
+}
+
 export type RunStatus = 'queued' | 'running' | 'done' | 'failed';
 
 export interface BenchmarkRun {

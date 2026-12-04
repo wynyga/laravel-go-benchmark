@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"go.laravel.com/config"
@@ -64,22 +65,38 @@ func (j RunBenchmark) Handle(ctx context.Context) error {
 	}
 	defer os.Remove(configPath)
 
-	res, err := process.Timeout(k6Timeout).Run(ctx, bench.K6Binary,
-		"run", "--quiet", "--no-usage-report", "--no-color",
-		"-e", "CONFIG="+configPath,
-		"-e", "TARGET_URL="+bench.TargetURL,
-		"k6/bench.js",
-	)
-	if err != nil {
-		return fmt.Errorf("run k6: %w", err)
+	recorder := &benchmark.Recorder{}
+	stderr := &tail{limit: 4096}
+
+	res, err := process.Stdout(recorder).
+		Stderr(stderr).
+		Quietly().
+		Timeout(k6Timeout).
+		Run(ctx, bench.K6Binary,
+			"run", "--quiet", "--no-usage-report", "--no-color",
+			"--out", "json=-",
+			"-e", "CONFIG="+configPath,
+			"-e", "TARGET_URL="+bench.TargetURL,
+			"k6/bench.js",
+		)
+	if err == nil {
+		err = res.EnsureSuccessful()
 	}
-	if err := res.EnsureSuccessful(); err != nil {
+	if err != nil {
+		return fmt.Errorf("run k6: %w\n%s", err, stderr)
+	}
+
+	summary, err := recorder.Summary()
+	if err != nil {
 		return err
 	}
 
-	summary, err := benchmark.ParseSummary(res.Output)
-	if err != nil {
-		return err
+	points := recorder.Points()
+	for i := range points {
+		points[i].RunID = run.ID
+	}
+	if _, err := model.Upsert(ctx, points, []string{"run_id", "second"}); err != nil {
+		return fmt.Errorf("save points: %w", err)
 	}
 
 	return model.Update(ctx, &run, db.Values{
@@ -105,6 +122,25 @@ func (j RunBenchmark) Failed(ctx context.Context, err error) error {
 		})
 
 	return updateErr
+}
+
+// tail keeps the end of k6's stderr, which can repeat a warning for every failed request...
+type tail struct {
+	limit int
+	buf   []byte
+}
+
+func (t *tail) Write(p []byte) (int, error) {
+	t.buf = append(t.buf, p...)
+	if over := len(t.buf) - t.limit; over > 0 {
+		t.buf = append([]byte(nil), t.buf[over:]...)
+	}
+
+	return len(p), nil
+}
+
+func (t *tail) String() string {
+	return strings.TrimSpace(string(t.buf))
 }
 
 func writeK6Config(ctx context.Context, run models.BenchmarkRun) (string, error) {

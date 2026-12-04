@@ -2,7 +2,6 @@ package benchmark
 
 import (
 	"encoding/json/v2"
-	"errors"
 	"fmt"
 	"runtime/debug"
 	"strings"
@@ -86,22 +85,6 @@ type Summary struct {
 	P99Ms             float64 `json:"p99_ms"`
 	ErrorRate         float64 `json:"error_rate"`
 	DroppedIterations int64   `json:"dropped_iterations"`
-}
-
-// ParseSummary reads the JSON line that handleSummary in k6/bench.js prints last.
-func ParseSummary(output string) (Summary, error) {
-	lines := strings.Split(strings.TrimSpace(output), "\n")
-	last := strings.TrimSpace(lines[len(lines)-1])
-	if last == "" {
-		return Summary{}, errors.New("benchmark: k6 printed no summary")
-	}
-
-	var summary Summary
-	if err := json.Unmarshal([]byte(last), &summary); err != nil {
-		return Summary{}, fmt.Errorf("benchmark: read k6 summary: %w", err)
-	}
-
-	return summary, nil
 }
 
 // FrameworkVersion reports go.laravel.com's version from go.mod, since laravel.Version in v0.2.0 still says 0.1.0...
