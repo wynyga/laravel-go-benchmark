@@ -82,7 +82,7 @@ Batas awal (sesuaikan setelah uji coba):
 4. **Bandingkan**: dua run berdampingan
 
 ## 10. Tahapan
-- [ ] **Fase 0, cek framework.** Route Bare `/bench/*`, DB target, skrip target.
+- [x] **Fase 0, cek framework.** Route Bare `/bench/*`, DB target, skrip target.
   - Selesai jika: `app` (:8000) dan `target` (:8001) hidup bersamaan.
 - [ ] **Fase 1, satu alur utuh.** `/bench/json`, form sederhana, job menjalankan k6, simpan ringkasan.
   - Selesai jika: klik Run menghasilkan angka di halaman.

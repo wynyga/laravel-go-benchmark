@@ -6,6 +6,7 @@
         "dev:server": "go run github.com/air-verse/air@v1.67.4",
         "dev:queue": "go run github.com/air-verse/air@v1.67.4 -tmp_dir storage/framework/air-queue -build.args_bin queue:work",
         "dev:vite": "vp dev",
+        "bench:target": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/target.ps1",
         "build": "vp build",
         "build:ssr": "vp build && vp build --ssr",
         "ssr": "node bootstrap/ssr/app.js",
