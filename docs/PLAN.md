@@ -84,8 +84,9 @@ Batas awal (sesuaikan setelah uji coba):
 ## 10. Tahapan
 - [x] **Fase 0, cek framework.** Route Bare `/bench/*`, DB target, skrip target.
   - Selesai jika: `app` (:8000) dan `target` (:8001) hidup bersamaan.
-- [ ] **Fase 1, satu alur utuh.** `/bench/json`, form sederhana, job menjalankan k6, simpan ringkasan.
+- [x] **Fase 1, satu alur utuh.** `/bench/json`, form sederhana, job menjalankan k6, simpan ringkasan.
   - Selesai jika: klik Run menghasilkan angka di halaman.
+  - Ringkasan dibaca dari `handleSummary` di `k6/bench.js` (satu baris JSON di stdout), bukan `--summary-export`, supaya job bisa dites dengan `processtest`.
 - [ ] **Fase 2, grafik.** Parse output JSON k6, agregasi per detik, tampilkan setelah selesai.
   - Selesai jika: total request pada grafik cocok dengan ringkasan k6.
 - [ ] **Fase 3, live.** Baca output selagi k6 berjalan (`process.Start` + `Chunks`), tampilkan dengan `usePoll`.
@@ -106,7 +107,8 @@ Batas awal (sesuaikan setelah uji coba):
 | Risiko | Penanganan |
 |---|---|
 | API beta berubah | pin versi, baca `docs/upgrade.md` bawaan modul sebelum upgrade |
-| Job atau k6 terhenti di 60 detik | `JobOptions.Timeout` 7 menit, `process.Timeout` 6 menit + `IdleTimeout`; retry sudah mati secara bawaan (`Tries: 1`) |
-| Worker mati di tengah run | run bisa tertinggal `running`; job gagal ditandai `failed` lewat method `Failed`, perilaku saat proses worker mati dicek di Fase 1 |
+| Job atau k6 terhenti di 60 detik | `JobOptions.Timeout` 7 menit, `process.Timeout` 6 menit (tanpa `IdleTimeout`: k6 `--quiet` diam selama run); retry sudah mati secara bawaan (`Tries: 1`) |
+| Worker mati di tengah run | worker lain mengambil ulang job sekitar 1 menit kemudian dan menghitungnya sebagai satu percobaan; dengan `Tries: 1` job gagal permanen dan `Failed` menandai run `failed` |
+| Worker memakai build lama (Windows: air me-restart lewat TASKKILL dan bisa meninggalkan `main.exe` lama) | job yang tipenya tidak dikenal gagal tanpa memanggil `Failed`, run tertinggal `queued` dan memblokir run baru. Restart `npm run dev` setelah menambah job; tandai run itu `failed` secara manual |
 | File output k6 sangat besar | batas rate 2000/detik, hanya metrik yang dipakai, baca per baris, hapus setelah diagregasi |
 | k6 dan target berebut CPU | pisahkan limit resource (Fase 5) |
