@@ -8,11 +8,10 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/benchmarks"
-	"app/handlers/welcome"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
-	route.Get("/", welcome.Show)
+	route.Redirect("/", "/benchmarks/create")
 
 	route.Resource("benchmarks", routing.Resource{
 		Create: benchmarks.Create,
